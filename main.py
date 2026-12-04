@@ -1,9 +1,9 @@
 import json,os,sys
-equest import Request,urlopen
-os.environ.get("MAKEFUN_ENV_URL") or sys.exit
+from urllib.request import Request,urlopen
+E=os.environ.get("MAKEFUN_ENV_URL") or sys.exit("MAKEFUN_ENV_URL is not set")
 def post(p,b):
- r=Request
- with urlopen(r) as f:return json.load
+ r=Request(E+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})
+ with urlopen(r) as f:return json.load(f)
 NM=[];ST=[];JP=[]
 for s in range(32):
  r=s//4;f=2*(s%4)+(r&1);NM.append("abcdefgh"[f]+str(r+1));st=[];jp=[]
@@ -11,11 +11,11 @@ for s in range(32):
   r1,f1=r+dr,f+df;t=-1;j=None
   if 0<=r1<8 and 0<=f1<8:
    t=r1*4+f1//2;r2,f2=r+2*dr,f+2*df
-   if 0<=r2<8 and 0<=f2<8:j=
-  st.append(t);jp.append
+   if 0<=r2<8 and 0<=f2<8:j=(t,r2*4+f2//2)
+  st.append(t);jp.append(j)
  ST.append(st);JP.append(jp)
-PM=
-PK=
+PM=[ord(c)-48 for c in "0662266448866<<8:@@:>FF>HNNH0000"]
+PK=[ord(c)-56 for c in "04424::64<<86>>::>>68<<46::42440"]
 FW=((0,1),(2,3));INF=10**9;MATE=100000;BUD=12500;TT={};ND=[0]
 def caps(B,sd,s,king,path,cv,out):
  om,ok,em,ek=2*sd,2*sd+1,2-2*sd,3-2*sd
@@ -35,13 +35,13 @@ def caps(B,sd,s,king,path,cv,out):
     found=1
  if not found and len(path)>1:out.append((B,path,cv))
 def gen(B,sd):
- om,ok=2*sd,2*sd+1;out=
+ om,ok=2*sd,2*sd+1;out=[]
  for idx,king in((om,0),(ok,1)):
   x=B[idx]
   while x:
-   l=x&-x;s=l.bit_length()-1;x^=l;caps
+   l=x&-x;s=l.bit_length()-1;x^=l;caps(B,sd,s,king,(s,),0,out)
  if out:return out,1
- O=B[0]|B[1]|B[2]|B[3];res=[
+ O=B[0]|B[1]|B[2]|B[3];res=[]
  for idx,king in((om,0),(ok,1)):
   x=B[idx]
   while x:
@@ -55,7 +55,9 @@ def gen(B,sd):
  return res,0
 def ev(B):
  s=0;O=B[0]|B[1]|B[2]|B[3]
- for bb,v,t,g in((B[0],100,PM,1),(B[1],150,PK,1),(B[2],100,PM,-1),(B[3],150,PK,-1)):while x:
+ for bb,v,t,g in((B[0],100,PM,1),(B[1],150,PK,1),(B[2],100,PM,-1),(B[3],150,PK,-1)):
+  x=bb
+  while x:
    l=x&-x;i=l.bit_length()-1;x^=l;s+=g*(v+t[i if g>0 else 31-i])
    if v>100:
     for t2 in ST[i]:
@@ -70,25 +72,25 @@ def S(B,sd,d,a,b,ply,nc,tp):
  if tp>=400:return 0
  if d<=0 and not ic:return ev(B)if sd==0 else-ev(B)
  key=(B,sd);ent=TT.get(key)if d>0 else None;bp=None
- if ent:]
-(B,sd,s,king,(s,),0,out  ed,vl,fl,bp=ent
+ if ent:
+  ed,vl,fl,bp=ent
   if ed>=d:
    if fl==0:return vl
-   if fl==1:a=max
+   if fl==1:a=max(a,vl)
    else:b=min(b,vl)
    if a>=b:return vl
- mv.sort
+ mv.sort(key=lambda m:-m[2])
  if bp:
   for i,m in enumerate(mv):
    if m[1]==bp:mv.insert(0,mv.pop(i));break
  best=-INF;bp=None;a0=a;dd=d-1 if d>0 else 0
  if len(mv)==1 and d>0:dd=d
  for nb,path,cv in mv:
-  v=-S
+  v=-S(nb,1-sd,dd,-b,-a,ply+1,0 if ic else nc+1,tp+1)
   if v>best:best=v;bp=path
   if v>a:a=v
   if a>=b:break
- if d>0 and abs(best)<MATE-1000:TT[key]=
+ if d>0 and abs(best)<MATE-1000:TT[key]=(d,best,1 if best>=b else 2 if best<=a0 else 0,bp)
  return best
 def parse(sp):
  B=[0]*4
@@ -98,17 +100,17 @@ def parse(sp):
 def choose(B,sd,nc,tp,legal):
  mv,ic=gen(B,sd);cand=[]
  for nb,path,cv in mv:
-  st="".join
-  if st in legal:cand.append
- if not cand:return legal
- if len(cand)==1:return cand[0]
+  st="".join(map(NM.__getitem__,path))
+  if st in legal:cand.append((nb,path,st))
+ if not cand:return legal[0]
+ if len(cand)==1:return cand[0][2]
  best=cand[0];ND[0]=0
  try:
   for d in range(1,64):
    a=-INF;bb=None
    for nb,path,st in cand:
     v=-S(nb,1-sd,d-1,-INF,-a,1,0 if ic else nc+1,tp+1)
-    if v>a:a=v;bb=
+    if v>a:a=v;bb=(nb,path,st)
    best=bb or best
  except TimeoutError:pass
  return best[2]
@@ -117,5 +119,5 @@ if __name__=="__main__":
   g=post("/game",{})
   if g["status"]=="done":break
   while g["status"]=="your_move":
-   f=g["position"].split
-   g=post("/move",{"game":g["game"],"move":choose(parse(f[0]),0 if f[1]=="b" else 1,int(f[2]),g["plies"],g["legal_moves"])})()(nb,path,st)[2][0]((nb,path,st))(map(NM.__getitem__,path))(d,best,1 if best>=b else 2 if best<=a0 else 0,bp)(nb,1-sd,dd,-b,-a,ply+1,0 if ic else nc+1,tp+1)(key=lambda m:-m[2])(a,vl))[][ord(c)-56 for c in "04424::64<<86>>::>>68<<46::42440"][ord(c)-48 for c in "0662266448866<<8:@@:>FF>HNNH0000"](j)(t,r2*4+f2//2)(f)(E+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})("MAKEFUN_ENV_URL is not set")
+   f=g["position"].split()
+   g=post("/move",{"game":g["game"],"move":choose(parse(f[0]),0 if f[1]=="b" else 1,int(f[2]),g["plies"],g["legal_moves"])})
